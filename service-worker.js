@@ -1,5 +1,5 @@
 const PREFIX='kabelkort-'+new URL(self.registration.scope).pathname+'-';
-const CACHE=PREFIX+'v3.3.2';
+const CACHE=PREFIX+'v3.4.0';
 const FILES=[
   "./",
   "./index.html",
@@ -39,7 +39,23 @@ const FILES=[
   "./js/storage/recovery.js",
   "./js/storage/drive-api.js",
   "./js/storage/drive-config.js",
-  "./js/ui.js"
+  "./js/ui.js",
+  "./PRIVACY.md",
+  "./SECURITY.md",
+  "./assets/fonts/barlow-condensed.ttf",
+  "./assets/fonts/bebas-neue.ttf",
+  "./assets/fonts/caveat.ttf",
+  "./assets/fonts/dm-mono.ttf",
+  "./assets/fonts/inter.ttf",
+  "./assets/fonts/lora.ttf",
+  "./assets/fonts/nunito.ttf",
+  "./assets/fonts/playfair-display.ttf",
+  "./js/design/quick-editor.js",
+  "./js/design/text-format.js",
+  "./js/fonts/cloud-assets.js",
+  "./js/fonts/model.js",
+  "./js/fonts/store.js",
+  "./js/fonts/ui.js"
 ];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(p=>new Request(p,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k))))));

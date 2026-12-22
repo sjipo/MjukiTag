@@ -1,11 +1,11 @@
-# MjukiTag v3.3.2
+# MjukiTag v3.4.0
 
-Av Mjuki&Co – Make room for what matters. Tidligere Kabelkort Designer.
+Av Mjuki&Co – Tag whatever matters. Tidligere Kabelkort Designer.
 
 En nettapp for å designe, skrive ut og organisere kabelmerker og parametriske 3D-printede holdere. Primært laget for Google Pixel / Android i Chrome, Canal Toys CLK017 (X6h-FEDF) og Bambu Lab A1.
 
-- [Webapp](https://gjalring.github.io/KabelKortDesign/)
-- [Kildekode](https://github.com/gjalring/KabelKortDesign)
+- [Webapp](https://sjipo.github.io/MjukiTag/)
+- [Kildekode](https://github.com/sjipo/MjukiTag)
 
 ## Bruk
 
@@ -22,7 +22,7 @@ En nettapp for å designe, skrive ut og organisere kabelmerker og parametriske 3
 1. Ta full JSON-backup fra den gamle appen på telefonen. Behold den på en trygg plass.
 2. Pakk ut V3-prosjektet og last opp alle filene/mappene på rotnivå i eksisterende GitHub-repo, ikke en ekstra mappe rundt prosjektet.
 3. Behold GitHub Pages fra main / root. Ingen npm-build kreves.
-4. Vent på Pages-publisering og åpne samme URL i Chrome. Versjonsmerket skal være v3.3.2.
+4. Vent på Pages-publisering og åpne samme URL i Chrome. Versjonsmerket skal være v3.4.0.
 5. Data leses ved første åpning fra den gamle lokale lagringsnøkkelen og lagres i V3 ved neste lagring. Den gamle nøkkelen blir ikke slettet. v3.3.0 bruker kabelkort_designer_v4 (schema 5), og sikrer gammel state i IndexedDB før migrering. Data er knyttet til nettleser/origin; annen nettleser, privat modus eller annen telefon krever JSON-import.
 6. Sikkerhetsmarginer påvirker etikettens nye automatiske lengde. Tidligere lagrede 3D-dimensjoner beholdes så langt de finnes. Sjekk en mal og utskrift før masseproduksjon.
 
@@ -79,3 +79,12 @@ Dataschema 5 på samme lokalnøkkel som v3.2.1, for å sperre eldre appversjoner
 ## v3.3.2 – MjukiTag og enklere skriversøk
 - Uendret nettadresse, PWA-ID, lokalnøkkel og schema 5. Nytt synlig navn, eksisterende appikon beholdt. Tar med alle v3.3.1-vedlikeholdsrettelser.
 - Skriversøk med OR-filter for AE30, AE00, FF00 og FEE7; separat knapp for alle BLE-enheter. Standard BLE-søk kan utelate skrivere som ikke annonserer disse tjenestene. Søk er ikke garanti for protokollkompatibilitet. Utskriftsprotokoll/timing og CAD uendret.
+
+## Direkteredigering, punktlister og skrifter – v3.4.0
+Trykk på selve teksten, hovedikonet, en skillelinje eller et opphold i forhåndsvisningen. Et redigeringsfelt åpnes under etiketten. Den vanlige redigeringsdelen er fortsatt tilgjengelig, inkludert flytt opp/ned og angre. Marker en tekstlinje med punkt, nummer, åpen rubrikk eller hake; bruk kursiv og understreking. Nummerering teller sammenhengende nummerlinjer.
+- **Skrifter**: åtte medfølgende, lisensierte skrifter i tillegg til de tre historiske systemskriftene. Caveat er håndskrift; Comic Sans / Comic Neue er ikke medfølgende fontfiler. Du kan importere egne lisensierte skrifter.
+- På nettlesere med Local Font Access kan du velge installerte skrifter eksplisitt fra PC-en. Alternativt velg TTF/OTF/WOFF/WOFF2. Ikke kopier proprietære skrifter uten rettighet.
+- Favoritter, skjul, navn og kategori; identiske egne binærfiler har samme ID. Samme familie med forskjellige snitt kan være ulike filer. Egne fonter kan ha ett snitt; nettleseren kan simulere fet/kursiv, og utseende kan variere.
+- Egne skriftfiler ligger separat i IndexedDB; etikett-JSON har referanser og metadata. Eksporter både etikett- og ikonbackup og skriftbiblioteket før flytting. Med Google Drive overføres skriftfiler separat, kontrollsummesikret, før skyversjonen brukes.
+- Schema 6, samme lokale lagringsnøkkel. Ikke slett nettleserdata. Ved flytting fra gjalring.github.io til sjipo.github.io må data importeres (forskjellig origin). Same origin er nødvendig for automatisk lokal migrering.
+- Se [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md), [COMPLIANCE.md](COMPLIANCE.md), [BACKLOG.md](BACKLOG.md). Ikke offentlig OAuth-lansering før sjekklisten er gjennomført.

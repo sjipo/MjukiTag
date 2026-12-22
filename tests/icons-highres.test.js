@@ -18,11 +18,11 @@ test('legacy icon remains available; high resolution and ID survive migration/AI
  const fresh={label:'Vinklet kabel',category:'Kontakter',aliases:['C7 vinkel','8-tall'],resolution:256,bits:Buffer.alloc(8192,127).toString('base64')};
  let state=defaultState();state.schemaVersion=3;state.customIcons={custom_old:old,custom_fresh:fresh};state.templates[0].design.icon='custom_fresh';
  state=normalizeState(state);runtime.state=state;
- assert.equal(state.schemaVersion,5);assert.equal(iconResolution(ICONS.custom_old),64);assert.equal(ICONS.custom_fresh.resolution,256);
+ assert.equal(state.schemaVersion,6);assert.equal(iconResolution(ICONS.custom_old),64);assert.equal(ICONS.custom_fresh.resolution,256);
  assert.equal(state.templates[0].design.icon,'custom_fresh');assert.equal(exportCustomRegistry().custom_fresh.bits,fresh.bits);
  const list=buildIconList();assert(list.includes('custom_fresh = Vinklet kabel'));assert(list.includes('Kontakter'));assert(list.includes('C7 vinkel'));assert(buildPrompt().includes(list));
  const parsed=parseLabelText('[KABELKORT]\nIKON: custom_fresh\nOVERSKRIFT: C7\n[/KABELKORT]',state.design);assert.equal(parsed.design.icon,'custom_fresh');
  const snap=makeSnapshot(state,'test-revision',[]);assert.equal(validateSnapshot(snap,'test-revision').state.customIcons.custom_fresh.bits,fresh.bits);
- assert.throws(()=>normalizeState({...state,schemaVersion:6}));
+ assert.throws(()=>normalizeState({...state,schemaVersion:7}));
  loadCustomRegistry({custom_old:old});assert(!buildIconList().includes('custom_fresh'));
 });

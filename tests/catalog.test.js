@@ -10,7 +10,7 @@ const custom={label:'cable.png',category:'Egne',bits:Buffer.alloc(512,15).toStri
 test('catalog migration keeps cable template and old icon IDs; new packs separate plant symbols',()=>{
  const old=defaultState();old.schemaVersion=4;old.customIcons={custom_test:custom};old.templates[0].design.icon='custom_test';
  const s=normalizeState(old);runtime.state=s;
- assert.equal(s.templates[0].design.icon,'custom_test');assert.equal(s.schemaVersion,5);
+ assert.equal(s.templates[0].design.icon,'custom_test');assert.equal(s.schemaVersion,6);
  assert(s.iconCatalog.packs.find(p=>p.id==='plants').ids.includes('plant_leaf'));
  assert(!s.iconCatalog.packs.find(p=>p.id==='cables').ids.includes('plant_leaf'));
  assert(buildIconList().includes('custom_test = cable.png'));assert(!buildIconList().includes('plant_leaf ='));

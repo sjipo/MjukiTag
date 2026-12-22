@@ -1,6 +1,6 @@
 // Original project code. Pure snapshot and conflict rules, independent of Google APIs.
 export const CLOUD_FORMAT = 1;
-export const MAX_SCHEMA = 5;
+export const MAX_SCHEMA = 6;
 export const MAX_BYTES = 4 * 1024 * 1024;
 export function canonical(value) {
   if (Array.isArray(value)) return '['+value.map(canonical).join(',')+']';

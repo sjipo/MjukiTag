@@ -30,3 +30,6 @@ Ingen ny datamigrering: schema 5, kabelkort_designer_v4 og samme skyformat/konto
 
 ## v3.3.2
 Kun visuell rebranding og Bluetooth-oppdagelse. Ingen endring av dataschema, lagringsnøkkel, manifest-ID, URL, backup-format eller skyformat. Behold samme nettadresse og nettleserprofil.
+
+## v3.4.0 – schema 6
+Samme STORAGE_KEY, cloud-format 1. Gamle schema 1–5 med font sans/serif/mono beholdes, nye formatfelter default til ingen markering, ikke kursiv/understreket. Forhåndsbackup av schema <6 i IndexedDB (mjukitag_pre_v340_backup). Nye fontkatalogmetadata og stabile SHA-256-referanser i state; skriftbytes i separat IndexedDB. Full etikett-JSON inneholder ikke skriftbytes; eksporter separat skriftpakke i Skrifter. Importer skriftpakke etter etikettbackup (eller via Drive). Manglende font gir eksportstopp. Gamle klienter skal avvise schema 6; oppdater alle enheter før synkronisering. Skifte fra gjalring.github.io til sjipo.github.io er en ny origin: lokaldata følger ikke automatisk. Ikke slett gamle data.

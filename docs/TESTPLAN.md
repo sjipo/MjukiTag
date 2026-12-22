@@ -68,3 +68,7 @@ Valgfrie offscreen-tester: installer @napi-rs/canvas midlertidig med npm install
 - Fysisk: prøv begge søkemoduser på Pixel/Chrome, slå skriver av/på, velg kun egen etikettskriver og skriv ut én prøve. Kontroller at samme nettadresse viser MjukiTag v3.3.2 og at gamle maler/ikoner er bevart.
 
 Utført i v3.3.2: 32 Node-tester bestått, alle JS-filer syntakskontrollert, 48 rasterkombinasjoner, faktisk PNG-import og simulert DOM med alle faner og review-opprydding bestått. Ikke reell Android-, BLE-, Bambu-, PWA- eller OAuth-test.
+
+## v3.4.0
+Automatiske tester: stabil font-ID, korrupt/for stor fontmetadata, fontlisensinventar, migrering schema 5→6, fontreferanse og markering, manglende font gir overflow; simulert DOM trykk på etikett, direkte endring og angre, ny punktlinje, skrifter og åtte faner. Kjør npm test, node tests/smoke-check.mjs og node tests/raster-check.mjs (de siste bruker ekstern native canvas kun i testmiljø). Sammenlign CAD/BLE-kilde byte for byte.
+Manuell test før videre utrulling: PC og Pixel: velg font i begge editorer, åpne direkte ikon/skillelinje/opphold, verifiser fysiske mål og tekst. Velg installert lisensiert font, avvis tillatelse, prøv filimport, identisk duplikat, skriftpakke, favoritt og skjuling. Tøm ikke data uten backup. Bruk samme konto og klient-ID på to enheter med egne skriftfiler; verifiser import, konflikt, avbrudd og historikk. Test faktisk utskrift og holder. OAuth/Android/hardware er ikke dekket av simulert DOM.

@@ -1,3 +1,5 @@
+import { uploadFonts,fetchFonts } from '../fonts/cloud-assets.js';
+import { normalizeFontCatalog } from '../fonts/model.js';
 import { captureState,stateMatches } from './state-guard.js';
 // Original client-side synchronization controller. No credentials persisted.
 import { $, STORAGE_KEY } from '../config.js';
@@ -53,8 +55,11 @@ async function fetchSnapshot(client, row){
   if(canonical([...snapshot.parents].sort())!==canonical([...row.parents].sort()))throw Error('Skyversjonens historikk stemmer ikke.');
   return snapshot;
 }
-async function applySnapshot(snapshot,expected){
+async function applySnapshot(snapshot,expected,client){
   if(runtime.btBusy||runtime.btConnecting)throw Error('Vent til utskrift er ferdig før du henter skyversjonen.');
+  ensureLocalUnchanged(expected);
+  await fetchFonts(client,normalizeFontCatalog(snapshot.state.fontCatalog));
+  if(client!==drive)throw Error('Google-kontoen ble frakoblet.');
   ensureLocalUnchanged(expected);
   await preserveLocal(runtime.state,'Før gjenoppretting fra Google Drive');
   ensureLocalUnchanged(expected);
@@ -78,6 +83,8 @@ async function push(client,parents){
   const hash=await digest(source);
   const snapshot=makeSnapshot(source,crypto.randomUUID(),parents);
   // Immutable files: concurrent writes create branches, never replace another file.
+  await uploadFonts(client,normalizeFontCatalog(source.fontCatalog));
+  if(runtime.readOnly||client!==drive)throw Error('Synkronisering ble avbrutt.');
   await client.create(snapshot);
   if(runtime.readOnly)throw Error('Skyversjonen er lagret, men en annen fane endret lokale data. Åpne appen på nytt.');
   writeInfo({...info,base:snapshot.id,hash,lastSync:snapshot.created});
@@ -92,7 +99,7 @@ async function pull(client,row,explicit=false){
   if(!explicit&&(runtime.btBusy||runtime.btConnecting||document.activeElement?.matches?.('input,textarea,select,[contenteditable=true]'))) {
     status('Nyere skyversjon er tilgjengelig. Avslutt redigeringen eller trykk Synkroniser nå.','warn');return;
   }
-  await applySnapshot(snapshot,expected);
+  await applySnapshot(snapshot,expected,client);
   writeInfo({...info,base:row.id,hash:explicit&&!headsOf(rows).some(r=>r.id===row.id)?null:await digest(runtime.state),lastSync:new Date().toISOString()});
   status('Skyversjon hentet. Tidligere lokale data er beholdt i gjenopprettingshistorikken.','ok');
 }

@@ -33,7 +33,7 @@ assert(els.get('aiStatus').textContent.includes('importert'),els.get('aiStatus')
 els.get('btnAIEdit').onclick();els.get('btnGo3D').onclick();
 els.get('btnSaveTplQuick').onclick();els.get('tplName').value='Vinklet C7';els.get('btnSaveTpl').onclick();
 const {runtime}=await import('../js/storage/state.js');assert(runtime.state.templates.some(t=>t.name==='Vinklet C7'));
-console.log('Simulated DOM boot, 7 tabs, AI import, CAD preview, save template passed.');
+console.log('Simulated DOM boot, 8 tabs, AI import, CAD preview, save template passed.');
 // Review choices are session-only and cleared on deletion, image replacement,
 // and restore/reset (even if the restored library contains the same ID).
 const {renderCatalog,invalidateIconReview}=await import('../js/icons/catalog-ui.js');
@@ -53,3 +53,18 @@ const customRow=els.get('customIconList').children.find(r=>r.children[1]?.title=
 customRow.children.at(-1).click();assert(!ICONS[customId]);assert(!row());
 ICONS[customId]={label:'New image',category:'Egne',bits:Buffer.alloc(512,71).toString('base64'),resolution:64};runtime.state.customIcons=exportCustomRegistry();renderCatalog();assert(!pick().checked);
 console.log('Review selection cleared on replacement, restored state and actual delete action.');
+
+const {renderLabelCanvas}=await import('../js/design/renderer.js');
+const {switchTab}=await import('../js/ui.js');
+switchTab('design');renderLabelCanvas();
+const before=runtime.state.design.lines[0].text;
+const hit=els.get('labelTargets').children[0];assert(hit);hit.click();
+assert.equal(els.get('quickEditor').hidden,false);
+const field=els.get('quickEditFields').children[0].children[0];
+field.onfocus();field.value='Direkte endring';field.oninput();
+assert.equal(runtime.state.design.lines[0].text,'Direkte endring');
+els.get('btnCloseQuickEdit').click();assert.equal(els.get('quickEditor').hidden,true);
+els.get('btnUndo').click();assert.equal(runtime.state.design.lines[0].text,before);
+els.get('btnAddBullet').click();assert.equal(runtime.state.design.lines.at(-1).marker,'bullet');
+switchTab('fonts');assert(els.get('fontList').children.length>=11);
+console.log('Preview selection, direct editing, undo, bullet and font catalog UI passed (simulated DOM).');

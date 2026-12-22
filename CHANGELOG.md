@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.4.0 – direkte redigering og skriftbibliotek
+- Klikk på etikettens tekst, hovedikon, skillelinje og opphold; separat redigeringspanel og vanlig editor.
+- Punkt-/nummerliste, avkrysningssymboler, kursiv og understreking. Åtte lokalt medfølgende OFL-fonter, egne skrifter via fil eller støttet PC-fontvelger, favoritter, skjul, navn og kategorier.
+- Schema 6; egen IndexedDB for fontbytes, innholdsbaserte ID-er, separat skriftpakke og privat Drive-assetflyt. Gammel lagringsnøkkel beholdt.
+- Tag whatever matters. Ny dokumentert repo-adresse. Permanente arbeidsregler og personvern/etterlevelsesdokumentasjon.
+- BLE-protokoll og CAD-geometri uendret. Reell mobil/Drive/hardware-test gjenstår.
+
 ## v3.3.2 – MjukiTag (Mjuki&Co)
 
 - Nytt synlig navn, avsender og slagord; uendret nettadresse, manifest-ID og data.

@@ -1,3 +1,4 @@
+import {fillFontSelect} from '../fonts/ui.js';
 // Kabelkort Designer v3.0 – design/editor
 import { getMeta } from '../icons/catalog-ui.js';
 import { $, clamp, num, safeClone } from '../config.js';
@@ -49,7 +50,7 @@ export function renderLinesEditor() {
         stS.onchange = () => { ln.style = stS.value; renderLabelCanvas(); saveState(); };
         div.appendChild(g);
       } else {
-        const txt = document.createElement('input'); txt.type = 'text'; txt.value = ln.text || ''; txt.placeholder = 'Skriv tekst...';
+        const txt = document.createElement('input'); txt.type = 'text'; txt.maxLength=500; txt.value = ln.text || ''; txt.placeholder = 'Skriv tekst...';
         txt.onfocus = () => pushUndo();
         txt.oninput = () => { ln.text = txt.value; preview.textContent=ln.text; renderLabelCanvas(); saveState(); };
         div.appendChild(txt);
@@ -60,6 +61,7 @@ export function renderLinesEditor() {
         const g = document.createElement('div'); g.className = 'grid3';
         g.innerHTML = `<label>Str. (px)<input type="number" min="8" max="64" value="${num(ln.size, 20)}"></label><label>Font<select><option value="sans" ${ln.font==='sans'?'selected':''}>Sans</option><option value="serif" ${ln.font==='serif'?'selected':''}>Serif</option><option value="mono" ${ln.font==='mono'?'selected':''}>Mono</option></select></label><label>Just./Vekt<select><option value="left|400" ${ln.align==='left'&&ln.weight==='400'?'selected':''}>Venstre normal</option><option value="left|700" ${ln.align==='left'&&ln.weight==='700'?'selected':''}>Venstre fet</option><option value="center|400" ${ln.align==='center'&&ln.weight==='400'?'selected':''}>Midt normal</option><option value="center|600" ${ln.align==='center'&&ln.weight==='600'?'selected':''}>Midt semi</option><option value="center|700" ${ln.align==='center'&&ln.weight==='700'?'selected':''}>Midt fet</option><option value="center|800" ${ln.align==='center'&&ln.weight==='800'?'selected':''}>Midt x-fet</option><option value="right|700" ${ln.align==='right'&&ln.weight==='700'?'selected':''}>Høyre fet</option></select></label>`;
         const [szI, fnS, awS] = g.querySelectorAll('input,select');
+        fillFontSelect(fnS,ln.font,runtime.state.fontCatalog);
         awS.replaceChildren(); for(const [a,label] of [['left','Venstre'],['center','Midt'],['right','Høyre']])for(const [w,weight] of [['400','normal'],['600','semi'],['700','fet'],['800','x-fet']])awS.add(new Option(label+' '+weight,a+'|'+w));awS.value=(ln.align||'center')+'|'+(ln.weight||'600');
         for(const el of [szI,fnS,awS])el.onfocus=pushUndo;
         szI.oninput = () => { ln.size = clamp(szI.value,8,64,20); renderLabelCanvas(); saveState(); };
@@ -72,6 +74,10 @@ export function renderLinesEditor() {
         const align=document.createElement('select');for(const [v,l] of [['left','Venstre'],['center','Midt'],['right','Høyre']])align.add(new Option(l,v));align.value=ln.align||'center';align.onfocus=pushUndo;align.onchange=()=>{ln.align=align.value;renderLabelCanvas();saveState();};
         for(const [label,el] of [['Linjeikon',select],['Ikon (px)',is],['Justering',align]]){const l=document.createElement('label');l.textContent=label;l.append(el);controls.append(l);}
         div.append(controls);
+        const format=document.createElement('div');format.className='grid3';
+        const marker=document.createElement('select');for(const [v,l] of [['none','Ingen'],['bullet','• Punkt'],['number','1. Nummer'],['check','✓ Avkrysset'],['empty','□ Åpen']])marker.add(new Option(l,v));marker.value=ln.marker||'none';marker.onfocus=pushUndo;marker.onchange=()=>{ln.marker=marker.value;renderLabelCanvas();saveState();};
+        const ml=document.createElement('label');ml.textContent='Liste / punkt';ml.append(marker);format.append(ml);
+        for(const [key,label] of [['italic','Kursiv'],['underline','Understreket']]){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!!ln[key];i.onchange=()=>{pushUndo();ln[key]=i.checked;renderLabelCanvas();saveState();};l.textContent=label;l.append(i);format.append(l);}div.append(format);
       }
       list.appendChild(outer);
     });

@@ -31,6 +31,8 @@ export function applyBwThreshold(ctx, w, h, thr) {
     ctx.putImageData(img, 0, 0);
   }
 
+let previewListener=null;
+export function onLabelPreview(fn){previewListener=fn;}
 export function renderLabelCanvas(canvas=$('labelCanvas'), design=runtime.state.design, showGuides=true, cad=runtime.state.cad) {
     const m=measureLabel(design,designWidth(design),cad);
     const scale=showGuides&&!design.previewBwRaster?2:1;canvas.width=m.widthPx*scale;canvas.height=m.heightPx*scale;canvas.classList?.toggle("smooth",scale>1);
@@ -49,9 +51,10 @@ export function renderLabelCanvas(canvas=$('labelCanvas'), design=runtime.state.
       iy=cy+(m.contentH-m.iconSize)/2;ty=cy+(m.contentH-m.textH)/2;
       if(design.iconPos==='left'){ix=m.l;sx+=m.iconSize+m.iconGap;}else ix=m.widthPx-m.r-m.iconSize;
     }else if(m.iconSize){if(design.iconPos==='bottom')iy=cy+m.textH+m.iconGap;else ty+=m.iconSize+m.iconGap;}
-    let y=ty;ctx.fillStyle='#000';ctx.textBaseline='middle';ctx.textAlign='center';
+    const hits=[];let y=ty;ctx.fillStyle='#000';ctx.textBaseline='middle';ctx.textAlign='center';
     (design.lines||[]).forEach((ln,i)=>{
       const z=m.metrics[i];
+      hits.push({kind:'line',index:i,x:sx,y,w:m.availW,h:z.h});
       if(ln.type==='divider'){
         const th=num(ln.thickness,2),w=m.availW*num(ln.widthPct,80)/100;
         ctx.save();ctx.lineWidth=th;ctx.strokeStyle='#000';if(ln.style==='dashed')ctx.setLineDash([6,4]);
@@ -60,11 +63,12 @@ export function renderLabelCanvas(canvas=$('labelCanvas'), design=runtime.state.
         const total=z.tw+z.iw+z.gap;
         const x=ln.align==='left'?sx:ln.align==='right'?sx+m.availW-total:sx+(m.availW-total)/2;
         if(z.iw)drawIconSync(ctx,ln.icon,x,y+(z.h-z.iw)/2,z.iw);
-        ctx.font=fontCss(ln);ctx.fillStyle='#000';ctx.fillText(ln.text||'',x+z.iw+z.gap+z.tw/2,y+z.h/2);
+        ctx.font=fontCss(ln);ctx.fillStyle='#000';const center=x+z.iw+z.gap+z.tw/2;ctx.fillText(z.text,center,y+z.h/2);
+        if(ln.underline){const w=ctx.measureText(z.text).width;ctx.fillRect(center-w/2,Math.min(y+z.h-2,y+z.h/2+ln.size*.44),w,Math.max(1,Math.round(ln.size/16)));}
       }
       y+=z.h+num(design.lineGap,0);
     });
-    if(m.iconSize)drawIconSync(ctx,design.icon,ix,iy,m.iconSize);
+    if(m.iconSize){drawIconSync(ctx,design.icon,ix,iy,m.iconSize);hits.push({kind:'icon',x:ix,y:iy,w:m.iconSize,h:m.iconSize});}
     ctx.restore();
     if(!showGuides||design.previewBwRaster)applyBwThreshold(ctx,m.widthPx,m.heightPx,num(runtime.state.printer.threshold,140));
     if(showGuides&&design.showCutLines){
@@ -73,10 +77,11 @@ export function renderLabelCanvas(canvas=$('labelCanvas'), design=runtime.state.
     if(canvas===$('labelCanvas')){
       $('lblDimsBadge').textContent=m.widthMm.toFixed(1)+' × '+m.heightMm.toFixed(1)+' mm';
       const warning=$('lblWarn'); warning.style.display=m.overflow||m.widthPx>printerWidth()?'block':'none';
-      warning.textContent=m.widthPx>printerWidth()?'Etiketten er bredere enn skrivehodet.':'Innholdet får ikke plass innenfor sikkerhetsmarginene. Bruk Tilpass innhold eller endre mål.';
+      warning.textContent=m.missingFonts.length?'Skriftfil mangler eller er ikke ferdig lastet. Gjenopprett den i Skrifter før eksport.':m.widthPx>printerWidth()?'Etiketten er bredere enn skrivehodet.':'Innholdet får ikke plass innenfor sikkerhetsmarginene. Bruk Tilpass innhold eller endre mål.';
       $('marginInfo').textContent='Beskyttet (mm): '+['top','bottom','left','right'].map(k=>(a[k]/8*num(runtime.state.printer[['left','right'].includes(k)?'calScaleX':'calScaleY'],1)).toFixed(1)).join(' / ')+' (topp / bunn / venstre / høyre)';
-      if(runtime.state.cad.autoSize){runtime.state.cad.labelX=Number(m.heightMm.toFixed(2));runtime.state.cad.labelY=Number(m.widthMm.toFixed(2));$('cadLabelX').value=runtime.state.cad.labelX;$('cadLabelY').value=runtime.state.cad.labelY;}
+      if(runtime.state.cad.autoSize&&!m.missingFonts.length){runtime.state.cad.labelX=Number(m.heightMm.toFixed(2));runtime.state.cad.labelY=Number(m.widthMm.toFixed(2));$('cadLabelX').value=runtime.state.cad.labelX;$('cadLabelY').value=runtime.state.cad.labelY;}
       const g=computeHolderGeom(runtime.state.cad);$('lblMeta').textContent='Holder: '+g.outerX.toFixed(1)+' × '+g.outerY.toFixed(1)+' × '+g.totalH.toFixed(1)+' mm | Borrelås: '+g.loopOpenW.toFixed(1)+' mm';
     }
+    m.hits=hits;if(canvas===$('labelCanvas'))try{previewListener?.(m,design);}catch(e){console.warn('Direkteredigering:',e);}
     return m;
   }

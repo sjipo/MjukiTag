@@ -1,3 +1,5 @@
+import {renderFonts} from './fonts/ui.js';
+import {hydrateFonts} from './fonts/store.js';
 import { captureState,stateMatches } from './storage/state-guard.js';
 // Kabelkort Designer v3.0 – ui
 import { $, clamp, num, safeClone } from './config.js';
@@ -28,11 +30,14 @@ export function showStatus(elId, msg, cls = '') {
 export function switchTab(name) {
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    try {
+    if (name === 'fonts') renderFonts();
     if (name === 'cad') { renderExportHistory(); if (runtime.state.cad.autoSize) renderLabelCanvas(); renderCadAll(); }
     if (name === 'library') renderLibrary();
     if (name === 'design') {renderIconGrid();renderLabelCanvas();}
     if (name === 'ai') refreshAI();
     if (name === 'icons') {renderCustomIcons();renderCatalog();}
+    }catch(e){showStatus('globalErr','Kunne ikke åpne fanen: '+e.message,'err');}
   }
 
 export function applyTheme() {
@@ -82,6 +87,7 @@ export function bindEvents() {
     bindD('previewBwRaster', 'previewBwRaster', false, true);
 
     $('btnAddText').onclick = () => { pushUndo(); runtime.state.design.lines.push({ type: 'text', text: 'Ny tekst', size: 20, weight: '600', font: 'sans', align: 'center' }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
+    $('btnAddBullet').onclick = () => {pushUndo();runtime.state.design.lines.push({type:'text',text:'Nytt punkt',size:20,weight:'400',font:'sans',align:'left',marker:'bullet'});renderLinesEditor();renderLabelCanvas();saveState();};
     $('btnAddSpacer').onclick = () => { pushUndo(); runtime.state.design.lines.push({ type: 'spacer', height: 10 }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
     $('btnAddDivider').onclick = () => { pushUndo(); runtime.state.design.lines.push({ type: 'divider', thickness: 2, widthPct: 80, style: 'solid', space: 6 }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
     $('btnDownloadPng').onclick = () => { const c = document.createElement('canvas'); const m=renderLabelCanvas(c, runtime.state.design, false); if(m.overflow)return showStatus('quickStatus','Tilpass innholdet før eksport.','err'); c.toBlob(b => downloadBlob(b, designFilename('png')), 'image/png'); };
@@ -196,7 +202,8 @@ export function bindEvents() {
         runtime.state=normalizeState(Array.isArray(parsed)?{...defaultState(),templates:parsed}:parsed);
         runtime.undoStack=[];runtime.redoStack=[];resetHistoryBaseline();
         applyTheme(); syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); renderLibrary(); renderCatalog(); if(!saveState())throw Error('Gjenoppretting kunne ikke lagres. Original backup er beholdt.');
-        showStatus('settingsStatus', 'Full sikkerhetskopi gjenopprettet!', 'ok');
+        void hydrateFonts(runtime.state.fontCatalog).then(()=>{renderLinesEditor();renderLabelCanvas();renderFonts();}).catch(e=>console.warn('Skriftlager:',e));
+        showStatus('settingsStatus', 'Etikett- og ikonbackup gjenopprettet. Importer eventuell egen skriftpakke i Skrifter.', 'ok');
       } catch (err) { loadCustomRegistry(runtime.state.customIcons); showStatus('settingsStatus', 'Import feilet: ' + err.message, 'err'); }
       e.target.value = '';
     };

@@ -147,3 +147,20 @@ canvas.lbl-prev.smooth{image-rendering:auto}
 
 .bt-fallback{display:block;min-height:44px;padding:8px 0;text-align:left;border:0;background:transparent;color:var(--blue);text-decoration:underline;font:inherit;font-weight:600;cursor:pointer;}
 .bt-fallback:focus-visible{outline:2px solid var(--blue);outline-offset:3px;}
+
+.tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media(max-width:650px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.label-interactive{position:relative;max-width:100%;display:inline-block;line-height:0}
+.label-interactive canvas{display:block;max-width:100%;height:auto}
+.label-targets{position:absolute;inset:0;pointer-events:none}
+.label-target{position:absolute;pointer-events:auto;background:transparent;border:2px solid transparent;padding:0;cursor:pointer;border-radius:4px}
+.label-target:hover,.label-target:focus-visible,.label-target.selected{border-color:#2563eb;background:#2563eb16;outline:none}
+.quick-editor{width:100%;line-height:1.4;border:1px solid var(--blue);padding:12px;border-radius:10px;background:var(--card)}
+.quick-editor[hidden]{display:none}
+#quickEditFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#quickEditFields label:first-child{grid-column:1/-1}
+.font-item{padding:12px;border:1px solid var(--border);border-radius:8px;margin:8px 0}
+.font-sample{font-size:24px;overflow-wrap:anywhere;margin:8px 0}
+.local-font-option{padding:6px;display:flex;gap:8px;align-items:center}
+.local-font-option input{width:20px;height:20px}
+#localFontList{max-height:280px;overflow:auto}

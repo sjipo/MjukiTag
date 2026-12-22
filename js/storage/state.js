@@ -4,11 +4,12 @@ import { showStatus } from '../ui.js';
 import { ICONS, exportCustomRegistry, loadCustomRegistry, resolveIcon } from '../icons/registry.js';
 import { preserveLocal } from './recovery.js';
 import { normalizeCatalog } from '../icons/catalog.js';
+import { normalizeFontCatalog, validFontId } from '../fonts/model.js';
 import { normalizeMargins } from '../design/margins.js';
 
 export function defaultState() {
     return {
-      theme: 'light', schemaVersion: 5, iconCatalog: null, customIcons: {}, iconFolders:["Egne"], iconFavorites:[], changeHistory:[], exportHistory:[], aiPrompt: '', aiOriginalSnapshot: null,
+      theme: 'light', schemaVersion: 6, fontCatalog: {records:{},favorites:[],hidden:[]}, iconCatalog: null, customIcons: {}, iconFolders:["Egne"], iconFavorites:[], changeHistory:[], exportHistory:[], aiPrompt: '', aiOriginalSnapshot: null,
       design: {
         widthMm: 48.0, margins: {mode:'auto', extra:0.7, top:3, bottom:3, left:3, right:3},
         icon: 'router', iconPos: 'top', iconSize: 56, iconGap: 8, lineGap: 6, padX: 14, padY: 14,
@@ -100,9 +101,9 @@ export async function loadState() {
       if(raw) {
         runtime.originalRaw=raw;
         const parsed=JSON.parse(raw);
-        if(Number(parsed.schemaVersion)>5){runtime.readOnly=true;runtime.originalRaw=raw;throw Error('Data er fra en nyere appversjon. Lokal lagring er sperret.');}
-        if(!localStorage.getItem('kabelkort_pre_v330_backup')){
-          try{await preserveLocal(parsed,'Før oppgradering til v3.3.0');localStorage.setItem('kabelkort_pre_v330_backup','1');}
+        if(Number(parsed.schemaVersion)>6){runtime.readOnly=true;runtime.originalRaw=raw;throw Error('Data er fra en nyere appversjon. Lokal lagring er sperret.');}
+        if(Number(parsed.schemaVersion||1)<6&&!localStorage.getItem('mjukitag_pre_v340_backup')){
+          try{await preserveLocal(parsed,'Før oppgradering til v3.4.0');localStorage.setItem('mjukitag_pre_v340_backup','1');}
           catch(e){runtime.readOnly=true;runtime.originalRaw=raw;showStatus('globalErr','Kunne ikke sikre den gamle versjonen. Eksporter original JSON-backup før du fortsetter. '+e.message,'err');}
         }
         runtime.state=normalizeState(parsed);if(!runtime.readOnly)runtime.originalRaw=null;return;
@@ -122,7 +123,7 @@ export function normalizeDesign(d) {
       type: ['spacer','divider'].includes(l.type) ? l.type : 'text',
       text: String(l.text ?? '').slice(0,500), icon:resolveIcon(l.icon)||'none', iconSize:clamp(l.iconSize,20,80,28), size:clamp(l.size,8,64,20),
       weight:['400','600','700','800'].includes(String(l.weight))?String(l.weight):'600',
-      font:['sans','serif','mono'].includes(l.font)?l.font:'sans', align:['left','center','right'].includes(l.align)?l.align:'center',
+      font:validFontId(l.font)?l.font:'sans', italic:!!l.italic, underline:!!l.underline, marker:['bullet','number','check','empty'].includes(l.marker)?l.marker:'none', align:['left','center','right'].includes(l.align)?l.align:'center',
       height:clamp(l.height,0,80,8), thickness:clamp(l.thickness,1,10,2),widthPct:clamp(l.widthPct,10,100,80),space:clamp(l.space,0,40,4),style:l.style==='dashed'?'dashed':'solid'
     }));
     for(const [k,lo,hi] of [['iconSize',16,160],['iconGap',0,60],['lineGap',0,40],['padX',0,60],['padY',0,60],['borderWidth',1,10],['borderPad',0,30],['manualHeightMm',6,150]]) x[k]=clamp(x[k],lo,hi,base[k]);
@@ -131,8 +132,8 @@ export function normalizeDesign(d) {
   }
 
 export function normalizeState(raw) {
-    if(Number(raw?.schemaVersion)>5)throw Error('Denne sikkerhetskopien krever en nyere appversjon.');
-    raw=raw&&typeof raw==='object'?raw:{}; const d = defaultState(); loadCustomRegistry(raw.customIcons); const x = {schemaVersion:5, customIcons:exportCustomRegistry(), aiPrompt:String(raw.aiPrompt||'').slice(0,20000), aiOriginalSnapshot:raw.aiOriginalSnapshot?normalizeDesign(raw.aiOriginalSnapshot):null, theme:raw.theme==='dark'?'dark':'light',design:normalizeDesign(raw.design||{}),cad:{...d.cad,...raw.cad},plate:{...d.plate,...raw.plate},printer:{...d.printer,...raw.printer},templates:[]};
+    if(Number(raw?.schemaVersion)>6)throw Error('Denne sikkerhetskopien krever en nyere appversjon.');
+    raw=raw&&typeof raw==='object'?raw:{}; const d = defaultState(); loadCustomRegistry(raw.customIcons); const x = {schemaVersion:6, fontCatalog:normalizeFontCatalog(raw.fontCatalog), customIcons:exportCustomRegistry(), aiPrompt:String(raw.aiPrompt||'').slice(0,20000), aiOriginalSnapshot:raw.aiOriginalSnapshot?normalizeDesign(raw.aiOriginalSnapshot):null, theme:raw.theme==='dark'?'dark':'light',design:normalizeDesign(raw.design||{}),cad:{...d.cad,...raw.cad},plate:{...d.plate,...raw.plate},printer:{...d.printer,...raw.printer},templates:[]};
     x.iconCatalog=normalizeCatalog(raw.iconCatalog,ICONS);
     x.iconFolders=[...new Set(['Egne',...(Array.isArray(raw.iconFolders)?raw.iconFolders:[]).filter(v=>typeof v==='string').map(v=>v.slice(0,80)),...Object.values(x.customIcons).map(v=>v.category)])].slice(0,200);
     x.iconFavorites=[...new Set((Array.isArray(raw.iconFavorites)?raw.iconFavorites:[]).filter(k=>typeof k==='string'&&Object.hasOwn(ICONS,k)))].slice(0,250);

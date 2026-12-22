@@ -9,7 +9,7 @@ test('snapshot preserves templates, icon IDs, CAD and printer calibration exactl
  const s=makeSnapshot(state,'rev-1',[]);
  assert.deepEqual(validateSnapshot(JSON.parse(JSON.stringify(s)),'rev-1').state,state);
  state.templates[0].name='changed';assert.equal(s.state.templates[0].name,'Chromecast');
- assert.throws(()=>validateSnapshot(s,'other'));assert.throws(()=>validateState({...state,schemaVersion:6}));assert.throws(()=>validateState({templates:[]}));
+ assert.throws(()=>validateSnapshot(s,'other'));assert.throws(()=>validateState({...state,schemaVersion:7}));assert.throws(()=>validateState({templates:[]}));
  assert.equal(canonical({z:1,a:2}),canonical({a:2,z:1}));
 });
 test('first use, clean pulls, dirty pushes and offline conflicts',()=>{

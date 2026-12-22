@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MjukiTag v3.3.2</title>
+<title>MjukiTag v3.4.0</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111827">
@@ -12,7 +12,7 @@
 <body>
 
 <header>
-  <h1>MjukiTag <span class="ver-badge">v3.3.2</span></h1>
+  <h1>MjukiTag <span class="ver-badge">v3.4.0</span></h1>
   <div class="hdr-actions">
     <button class="icon-btn" id="btnUndo" title="Angre">↩ Angre</button>
     <button class="icon-btn" id="btnRedo" title="Gjør om">↪ Gjør om</button>
@@ -29,6 +29,7 @@
   <button class="tab" data-tab="printer">Skriver</button>
   <button class="tab" data-tab="library">Bibliotek</button>
   <button class="tab" data-tab="icons">Ikoner</button>
+  <button class="tab" data-tab="fonts">Skrifter</button>
   <button class="tab" data-tab="settings">Innstill.</button>
 </nav>
 
@@ -40,7 +41,9 @@
       <div class="row"><button class="btn sec sm" id="btnDesignView">Designvisning</button><button class="btn sec sm" id="btnRasterView">Utskriftsvisning</button><button class="btn sec sm" id="btnHistory">Historikk</button></div>
       <div id="historyStatus" class="sub" aria-live="polite"></div><details id="historyDetails"><summary>Endringshistorikk</summary><div id="historyList"></div></details>
       <div class="preview-box">
-        <canvas id="labelCanvas" class="lbl-prev" width="384" height="244"></canvas>
+        <p class="sub">Trykk på tekst, ikon, skillelinje eller opphold for å redigere direkte.</p>
+        <div class="label-interactive"><canvas id="labelCanvas" class="lbl-prev" width="384" height="244"></canvas><div id="labelTargets" class="label-targets"></div></div>
+        <section id="quickEditor" class="quick-editor" hidden aria-label="Direkte redigering"><div class="row"><strong id="quickEditTitle"></strong><button type="button" class="btn sec sm" id="btnCloseQuickEdit">Ferdig</button></div><div id="quickEditFields"></div></section>
         <div id="lblWarn" class="status warn" style="display:none;width:100%;"></div>
         <div id="lblMeta" class="sub" style="text-align:center;"></div>
       </div>
@@ -82,7 +85,7 @@
       <h2>Tekst, opphold og skillelinjer</h2><div class="row"><button class="btn sec sm" id="btnOpenLines">Åpne alle</button><button class="btn sec sm" id="btnCloseLines">Lukk alle</button><button class="btn sec sm" id="btnBackPreview">Forhåndsvisning</button></div>
       <div id="linesList" style="display:flex;flex-direction:column;gap:8px;"></div>
       <div class="row">
-        <button class="btn sm" id="btnAddText">+ Tekst</button>
+        <button class="btn sm" id="btnAddText">+ Tekst</button><button class="btn sec sm" id="btnAddBullet">+ Punkt</button>
         <button class="btn sec sm" id="btnAddSpacer">+ Opphold</button>
         <button class="btn sec sm" id="btnAddDivider">+ Skillelinje</button>
       </div>
@@ -495,6 +498,23 @@
   </section>
 
   <!-- INNSTILLINGER -->
+  <section id="panel-fonts" class="panel">
+    <div class="card"><h2>Skriftbibliotek</h2>
+      <label>Forhåndsvisningstekst<input id="fontSample" value="Tag whatever matters. ÆØÅ 123" maxlength="120"></label>
+      <label>Søk<input id="fontSearch" type="search" placeholder="Skriftnavn eller kategori"></label>
+      <label>Vis<select id="fontScope"><option value="all">Alle</option><option value="custom">Mine skrifter</option><option value="favorite">Favoritter</option><option value="hidden">Skjulte</option></select></label>
+      <div id="fontList"></div></div>
+    <div class="card"><h2>Legg til egne skrifter</h2>
+      <label>Mappe / kategori<input id="fontCategory" value="Egne" maxlength="80"></label>
+      <label class="check"><input type="checkbox" id="fontRights">Jeg har tillatelse til å kopiere disse skriftfilene til mine enheter og skylagring.</label>
+      <label>Velg TTF, OTF, WOFF eller WOFF2 (maks 2 MB hver)<input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" multiple></label>
+      <button class="btn sec" id="btnLocalFonts">Hent installerte skrifter fra PC</button>
+      <div id="localFontList"></div><button class="btn" id="btnAddLocalFonts">Legg til valgte</button>
+      <div class="status" id="fontStatus" role="status">Ingen filer importert.</div></div>
+    <div class="card"><h2>Sikkerhetskopi av skrifter</h2><p class="sub">Skriftfiler ligger separat fra etikett-JSON. Ta med denne pakken ved flytting til ny enhet uten Google Drive. Fjernede filer kan fortsatt finnes i gamle lokale sikkerhetskopier.</p>
+      <button class="btn sec" id="btnFontExport">Last ned skriftbibliotek (JSON)</button>
+      <label>Importer skriftpakke<input type="file" id="fontPackFile" accept=".json,application/json"></label></div>
+  </section>
   <section id="panel-settings" class="panel">
     <div class="card">
       <h2>Skylagring – Google Drive</h2>
@@ -543,8 +563,8 @@
     <div class="card">
       <h2>Sikkerhetskopi og gjenoppretting</h2>
       <div class="grid2">
-        <button class="btn" id="btnExportJson">Eksporter full JSON-backup</button>
-        <button class="btn sec" id="btnImportJson">Importer full JSON-backup</button>
+        <button class="btn" id="btnExportJson">Eksporter etikett- og ikonbackup (JSON)</button>
+        <button class="btn sec" id="btnImportJson">Importer etikett- og ikonbackup (JSON)</button><p class="sub">Egne skriftfiler sikkerhetskopieres separat i fanen Skrifter, eller synkroniseres via Google Drive.</p>
       </div>
       <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
       <button class="btn sec" id="btnRecoveryList">Vis lokale gjenopprettingskopier</button><div id="localRecoveryList" class="row"></div><button class="btn red" id="btnFactoryReset">Tilbakestill til standardverdier</button>
@@ -554,7 +574,7 @@
     <div class="card">
       <h2>Versjon og status</h2>
       <div class="sub">
-        <b>MjukiTag v3.3.2</b> av Mjuki&amp;Co<br>Make room for what matters.<br><br>Lokal bruk uten konto. Valgfri Google Drive-synkronisering.<br><br>
+        <b>MjukiTag v3.4.0</b> av Mjuki&amp;Co<br>Tag whatever matters.<br><br>Lokal bruk uten konto. Valgfri Google Drive-synkronisering.<br><a href="PRIVACY.md" target="_blank" rel="noopener">Personvern og data</a> · <a href="SECURITY.md" target="_blank" rel="noopener">Sikkerhet</a><br><br>
         <b>Modulær versjon.</b> AI-tekstimport, egne ikoner, beskyttede marger, søkbart bibliotek og eksisterende BLE-/3D-motor. Fysisk utskrift og passform må verifiseres på eget utstyr.</div>
     </div>
   </section>

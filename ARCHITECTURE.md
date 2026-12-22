@@ -71,3 +71,8 @@ js/storage/state-guard.js kopierer plain objects/arrays og sammenligner alle ver
 
 ## v3.3.2 – navn og Bluetooth-oppdagelse
 MjukiTag (av Mjuki&Co), samme origin/manifest-ID/schema og cache-prefix. printerDiscoveryOptions lager OR-filtre for kjente tjeneste-UUID-er eller acceptAllDevices med optionalServices. Valgene startes fra brukerens klikk; GATT-validering og utskrift uendret.
+
+## v3.4.0 – skriftmodul og direkteredigering
+- fonts/model.js: ren ID-, metadata- og størrelsesvalidering. fonts/store.js: separat IndexedDB/FontFace. fonts/cloud-assets.js: avgrenset Drive-overføring av immutable skriftfiler før state-snapshot, med hashverifisering. fonts/ui.js: injiserte grensesnitt; ingen state/UI-importsirkel. Fonter distribueres lokalt med lisens.
+- design/text-format.js: felles punkt-/nummertekst for render og måling. design/quick-editor.js: separat DOM-overlay for rendererens treffområder; ingen overlay i eksport. Feil i preview-listener kan ikke stoppe canvas.
+- Valgfrie bindere avgrenses ved oppstart, fanefeil fanges. Eksisterende statiske modulavhengigheter gjenstår; full dynamisk feilisolasjon er teknisk gjeld. Ingen endring i geometry.js eller BLE-protokoll.
