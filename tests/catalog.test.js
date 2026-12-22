@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeCatalog,metadata,selectedIds,reviewIds,changeMetadata,restoreMetadata,parseReview,exactDuplicate,similarBitmap} from '../js/icons/catalog.js';
+import {addBuiltinIcons,ICONS} from '../js/icons/registry.js';
+import {defaultState,normalizeState,runtime} from '../js/storage/state.js';
+import {buildIconList} from '../js/ai/prompt.js';
+import {makeSnapshot} from '../js/storage/cloud-model.js';
+addBuiltinIcons();
+const custom={label:'cable.png',category:'Egne',bits:Buffer.alloc(512,15).toString('base64'),resolution:64};
+test('catalog migration keeps cable template and old icon IDs; new packs separate plant symbols',()=>{
+ const old=defaultState();old.schemaVersion=4;old.customIcons={custom_test:custom};old.templates[0].design.icon='custom_test';
+ const s=normalizeState(old);runtime.state=s;
+ assert.equal(s.templates[0].design.icon,'custom_test');assert.equal(s.schemaVersion,5);
+ assert(s.iconCatalog.packs.find(p=>p.id==='plants').ids.includes('plant_leaf'));
+ assert(!s.iconCatalog.packs.find(p=>p.id==='cables').ids.includes('plant_leaf'));
+ assert(buildIconList().includes('custom_test = cable.png'));assert(!buildIconList().includes('plant_leaf ='));
+ changeMetadata(s.iconCatalog,ICONS,'custom_test',{label:'USB-kabel',description:'USB begge ender'},'approved');
+ assert(buildIconList().includes('custom_test = USB-kabel'));assert.equal(Object.keys(s.customIcons).length,1);
+ assert.equal(makeSnapshot(s,'rev',[]).state.iconCatalog.records.custom_test.label,'USB-kabel');
+ assert.equal(normalizeState(s).iconCatalog.records.custom_test.status,'approved');
+});
+test('review does not modify icons or create extra IDs; undo and skipped status',()=>{
+ const icons={custom_test:custom,usb:{label:'USB'}};const c=normalizeCatalog(null,icons);
+ const rows=parseReview(JSON.stringify({format:'icon-review-v1',items:[{id:'custom_test',action:'change',patch:{label:'USB-kabel',bits:'malicious'},reason:'Navn'}]}),icons);
+ assert.deepEqual(rows[0].patch,{label:'USB-kabel'});assert.equal(metadata(custom,c.records.custom_test).label,'cable.png');
+ changeMetadata(c,icons,rows[0].id,rows[0].patch,'approved');
+ assert.equal(metadata(custom,c.records.custom_test).label,'USB-kabel');
+ assert.deepEqual(reviewIds(c,icons,Object.keys(icons),'new'),['usb']);
+ changeMetadata(c,icons,'usb',{},'pending');assert.deepEqual(reviewIds(c,icons,Object.keys(icons),'pending'),['usb']);
+ assert(restoreMetadata(c,icons,'custom_test'));assert.equal(metadata(custom,c.records.custom_test).label,'cable.png');
+ assert.throws(()=>parseReview('{"format":"icon-review-v1","items":[{"id":"no","action":"keep"}]}',icons));
+ assert.throws(()=>parseReview(JSON.stringify({format:'icon-review-v1',items:[rows[0],rows[0]]}),icons));
+ assert.equal(Object.keys(icons).length,2);
+});
+test('package membership is shared by ID and exact duplicate bitmap is detected',()=>{
+ const icons={custom_test:custom,usb:{label:'USB'}};const c=normalizeCatalog(null,icons);
+ c.packs.find(p=>p.id==='plants').ids.push('custom_test');
+ assert.deepEqual(selectedIds(c,icons,['personal','plants']),['custom_test']);
+ assert.equal(exactDuplicate(custom,icons),'custom_test');assert.equal(exactDuplicate(custom,icons,'custom_test'),null);
+ assert.equal(similarBitmap(custom,icons)[0].id,'custom_test');
+});
+import {libraryJsonFromZip,mergeLibrary} from '../js/icons/catalog.js';
+import {createZip,crc32} from '../js/export/zip.js';
+test('own ZIP format imports library safely and never overwrites existing icons',async()=>{
+ const icons={custom_test:custom};const c=normalizeCatalog(null,icons);
+ const raw={format:'icon-library-v1',icons:[{id:'custom_new',...custom,label:'Duplicate'}],packs:[{id:'plants',ids:['custom_new']}]};
+ const z=createZip([{name:'bibliotek.json',data:JSON.stringify(raw)}],true);
+ assert.deepEqual(JSON.parse(await libraryJsonFromZip(z,crc32)),raw);
+ const plan=mergeLibrary(raw,icons,c);assert.equal(Object.keys(plan.custom).length,0);assert(plan.catalog.packs.find(p=>p.id==='plants').ids.includes('custom_test'));assert.equal(icons.custom_test.label,'cable.png');
+ assert.throws(()=>mergeLibrary({...raw,icons:[{id:'custom_test',...custom,bits:Buffer.alloc(512,33).toString('base64')}]},icons,c));
+});

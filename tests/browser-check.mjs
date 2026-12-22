@@ -1,0 +1,34 @@
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const {chromium}=require("playwright");
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+import assert from 'node:assert/strict';
+const {createCanvas}=require('@napi-rs/canvas');
+const root=resolve(new URL('..',import.meta.url).pathname);
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
+const server=createServer(async(req,res)=>{try{let p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(p===root)p=resolve(root,'index.html');if(!p.startsWith(root+'/'))throw Error();res.setHeader('Content-Type',types[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.statusCode=404;res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://127.0.0.1:'+server.address().port+'/';
+const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
+try{
+ const page=await browser.newPage({viewport:{width:393,height:851},deviceScaleFactor:1,isMobile:true,hasTouch:true,acceptDownloads:true});const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ await page.goto(url);await page.locator('#bootStatus').waitFor({state:'hidden'});assert.equal(await page.locator('#globalErr').isVisible(),false);
+ const tab=async name=>{await page.locator('[data-tab='+name+']').click();};
+ await page.locator('#btnRasterView').click();assert.equal(await page.locator('#labelCanvas').getAttribute('width'),'384');
+ await page.locator('#btnDesignView').click();assert.equal(await page.locator('#labelCanvas').getAttribute('width'),'768');
+ await page.locator('#iconPicker summary').click();await page.locator('#iconSearch').fill('Harddisk');const old=await page.locator('#iconSelectedName').textContent();await page.locator('#iconGrid button').first().click();const changed=await page.locator('#iconSelectedName').textContent();assert.notEqual(old,changed);await page.locator('#btnUndo').click();assert.equal(await page.locator('#iconSelectedName').textContent(),old);await page.locator('#btnRedo').click();assert.equal(await page.locator('#iconSelectedName').textContent(),changed);
+ await page.locator('#btnOpenLines').click();assert.equal(await page.locator('#linesList details[open]').count(),await page.locator('#linesList details').count());await page.locator('#btnCloseLines').click();assert.equal(await page.locator('#linesList details[open]').count(),0);
+ await tab('ai');await page.locator('#aiInput').fill('[KABELKORT]\nIKON: hdd_box\nOVERSKRIFT: STRØMFORSYNING\nKONTAKT: special4 | 4-pinners rund hannplugg\nLITEN: Modell: Wearnes WDD034BG2\n[/KABELKORT]');await page.locator('#btnImportAI').click();assert.match(await page.locator('#aiStatus').textContent(),/importert/);
+ await tab('icons');const c=createCanvas(80,80),ctx=c.getContext('2d');ctx.fillStyle='black';ctx.fillRect(10,10,60,60);await page.locator('#iconFile').setInputFiles({name:'test-kabel.png',mimeType:'image/png',buffer:c.toBuffer('image/png')});await page.locator('#btnCustomIcon').waitFor({state:'visible'});await page.waitForFunction(()=>!document.getElementById('btnCustomIcon').disabled);
+ assert.equal(await page.locator('#customIconName').inputValue(),'test kabel');await page.locator('#newIconFolder').fill('Verksted');await page.locator('#btnAddIconFolder').click();await page.locator('#btnCustomIcon').click();assert.match(await page.locator('#customIconList').textContent(),/test kabel/);
+ await tab('ai');await page.locator('#btnShowPrompt').click();assert.match(await page.locator('#aiPromptFull').inputValue(),/test kabel/);
+ await tab('cad');assert(await page.locator('#cadSolidBack').isChecked());assert.match(await page.locator('#cadSummary').textContent(),/Hel bakplate/);
+ const dl=page.waitForEvent('download');await page.locator('#btnDownload3mf').click();const file=await dl;assert.match(file.suggestedFilename(),/Wearnes_WDD034BG2.*\.3mf$/);
+ await page.locator('#panel-cad details').last().locator('summary').click();assert.match(await page.locator('#exportHistory').textContent(),/Wearnes_WDD034BG2/);
+ for(const n of ['printer','library','settings','design'])await tab(n);
+ if(process.env.SCREENSHOT_PATH)await page.screenshot({path:process.env.SCREENSHOT_PATH,fullPage:true});
+ assert.deepEqual(errors,[]);console.log('Chromium mobile viewport: boot, raster/design, icon undo/redo, accordion, AI import, PNG import, folder, prompt, full back, 3MF download, export history, all tabs passed.');
+}finally{await browser.close();server.close();}

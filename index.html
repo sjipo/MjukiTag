@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MjukiTag v3.3.2</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111827">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header>
+  <h1>MjukiTag <span class="ver-badge">v3.3.2</span></h1>
+  <div class="hdr-actions">
+    <button class="icon-btn" id="btnUndo" title="Angre">↩ Angre</button>
+    <button class="icon-btn" id="btnRedo" title="Gjør om">↪ Gjør om</button>
+    <button class="icon-btn" id="btnTheme" aria-label="Bytt mellom lys og mørk modus" title="Mørk / lys modus">🌙</button>
+  </div>
+</header>
+
+<div id="globalErr" class="status err"></div><div id="bootStatus" class="status">Laster MjukiTag … Hvis dette ikke forsvinner, sjekk at alle prosjektfiler er lastet opp og at appen åpnes via HTTPS.</div>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="design">Design</button>
+  <button class="tab" data-tab="ai">AI-import</button>
+  <button class="tab" data-tab="cad">3D</button>
+  <button class="tab" data-tab="printer">Skriver</button>
+  <button class="tab" data-tab="library">Bibliotek</button>
+  <button class="tab" data-tab="icons">Ikoner</button>
+  <button class="tab" data-tab="settings">Innstill.</button>
+</nav>
+
+<main>
+  <!-- DESIGN -->
+  <section id="panel-design" class="panel active">
+    <div class="card">
+      <h2>Forhåndsvisning <span id="lblDimsBadge" class="badge">–</span></h2>
+      <div class="row"><button class="btn sec sm" id="btnDesignView">Designvisning</button><button class="btn sec sm" id="btnRasterView">Utskriftsvisning</button><button class="btn sec sm" id="btnHistory">Historikk</button></div>
+      <div id="historyStatus" class="sub" aria-live="polite"></div><details id="historyDetails"><summary>Endringshistorikk</summary><div id="historyList"></div></details>
+      <div class="preview-box">
+        <canvas id="labelCanvas" class="lbl-prev" width="384" height="244"></canvas>
+        <div id="lblWarn" class="status warn" style="display:none;width:100%;"></div>
+        <div id="lblMeta" class="sub" style="text-align:center;"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnQuickPrint">Skriv ut etikett</button>
+        <button class="btn sec" id="btnDownloadPng">Last ned PNG</button>
+      </div>
+      <div class="row">
+        <button class="btn grn" id="btnSaveTplQuick">Lagre mal</button>
+        <button class="btn sec" id="btnGo3D">Åpne i 3D</button>
+      </div>
+      <div class="progress-wrap" id="progWrapQuick"><div class="progress-bar" id="progBarQuick"></div></div>
+      <div id="quickStatus" class="status" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Ikon og plassering <span id="iconSelectedName" class="sub">Ruter</span></h2><details id="iconPicker"><summary>Velg eller endre hovedikon</summary><div><label>Vis ikoner<select id="iconScope"><option value="all">Alle</option><option value="standard">Standardikoner</option><option value="custom">Mine ikoner</option><option value="favorite">Favoritter</option></select></label><button class="btn sec sm" id="btnFavoriteSelected">☆ Favoritt</button>
+      <input id="iconSearch" type="search" placeholder="Søk etter ikon eller kontakt" aria-label="Søk ikoner">
+      <div class="icon-grid" id="iconGrid"></div></div></details>
+      <div class="grid3">
+        <label>Plassering
+          <select id="iconPos">
+            <option value="top">Over tekst</option>
+            <option value="bottom">Under tekst</option>
+            <option value="left">Til venstre</option>
+            <option value="right">Til høyre</option>
+          </select>
+        </label>
+        <label>Ikonstørrelse (px)
+          <input type="number" id="iconSize" min="16" max="160" step="2" value="56">
+        </label>
+        <label>Avstand til tekst (px)
+          <input type="number" id="iconGap" min="0" max="60" step="1" value="8">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Tekst, opphold og skillelinjer</h2><div class="row"><button class="btn sec sm" id="btnOpenLines">Åpne alle</button><button class="btn sec sm" id="btnCloseLines">Lukk alle</button><button class="btn sec sm" id="btnBackPreview">Forhåndsvisning</button></div>
+      <div id="linesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="row">
+        <button class="btn sm" id="btnAddText">+ Tekst</button>
+        <button class="btn sec sm" id="btnAddSpacer">+ Opphold</button>
+        <button class="btn sec sm" id="btnAddDivider">+ Skillelinje</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Layout, ramme og etikettmål</h2><details><summary>Mål og avansert layout</summary><div>
+      <div class="grid3">
+        <label>Nominell etikettbredde (mm)
+          <input type="number" id="designWidthMm" min="15" max="100" step="0.5" value="48">
+        </label>
+        <label>Høyde/lengde-modus
+          <select id="heightMode">
+            <option value="auto">Automatisk</option>
+            <option value="manual">Manuell (mm)</option>
+          </select>
+        </label>
+        <label>Nominell manuell lengde (mm)
+          <input type="number" id="manualHeightMm" min="12" max="120" step="0.5" value="30.5">
+        </label>
+      </div>
+      <div class="grid3">
+        <label>Linjeavstand (px)
+          <input type="number" id="lineGap" min="0" max="40" step="1" value="6">
+        </label>
+        <label>Marg topp/bunn (px)
+          <input type="number" id="padY" min="0" max="60" step="1" value="14">
+        </label>
+        <label>Marg høyre/venstre (px)
+          <input type="number" id="padX" min="0" max="60" step="1" value="14">
+        </label>
+      </div>
+      <div class="grid3">
+        <label>Ytre ramme
+          <select id="borderStyle">
+            <option value="none">Ingen</option>
+            <option value="solid">Heltrukken</option>
+            <option value="dashed">Stiplet</option>
+            <option value="double">Dobbel</option>
+          </select>
+        </label>
+        <label>Rammetykkelse (px)
+          <input type="number" id="borderWidth" min="1" max="10" step="1" value="2">
+        </label>
+        <label>Avstand til innhold (px)
+          <input type="number" id="borderPad" min="0" max="30" step="1" value="6">
+        </label>
+      </div>
+      <details><summary>Beskyttede sikkerhetsmarginer (mm)</summary><div>
+      <div class="grid2"><label>Modus<select id="marginMode"><option value="auto">Automatisk fra holder</option><option value="symmetric">Symmetrisk</option><option value="individual">Individuell</option></select></label>
+      <label>Ekstra sikkerhet (mm)<input id="margin_extra" type="number" min=".3" max="10" step=".1"></label></div>
+      <div class="grid2"><label>Topp / symmetrisk minimum<input id="margin_top" type="number" min="0" max="30" step=".1"></label><label>Bunn<input id="margin_bottom" type="number" min="0" max="30" step=".1"></label><label>Venstre<input id="margin_left" type="number" min="0" max="30" step=".1"></label><label>Høyre<input id="margin_right" type="number" min="0" max="30" step=".1"></label></div>
+      <div id="marginInfo" class="sub"></div><div class="sub">Individuelle mål kan øke, men ikke redusere holderens beskyttelse. Grått område trykkes ikke.</div>
+      <button class="btn sec" id="btnFitLabel">Tilpass innhold (automatisk lengde)</button></div></details>
+      <label class="check-lbl">
+        <input type="checkbox" id="showCutLines" checked> Vis beskyttede felt i forhåndsvisning
+      </label>
+      <label class="check-lbl">
+        <input type="checkbox" id="previewBwRaster" checked> Vis eksakt svart-hvitt raster (som sendes til skriver)
+      </label></div></details>
+    </div>
+  </section>
+
+  <!-- 3D -->
+  <section id="panel-cad" class="panel">
+    <div class="card">
+      <h2>3D-forhåndsvisning & tverrsnitt</h2>
+      <div class="row">
+        <button class="btn sec sm" id="btnView2D">2D målsatt</button>
+        <button class="btn sec sm" id="btnView3D">3D interaktiv</button>
+        <button class="btn sec sm" id="btnViewPlate">Byggeplate</button>
+        <button class="btn sec sm" id="btnZoomIn">＋</button>
+        <button class="btn sec sm" id="btnZoomOut">－</button>
+        <button class="btn sec sm" id="btnReset3DCam">Nullstill</button>
+      </div>
+      <canvas id="cadCanvas" class="cad-prev" width="760" height="420"></canvas>
+      <div id="cadSummary" class="status"></div>
+      <div id="cadValidation" class="status ok"></div>
+    </div>
+
+    <div class="card">
+      <h2>Holderparametere</h2><label class="check-lbl"><input type="checkbox" id="cadSolidBack" checked> Heldekkende bakplate (anbefalt)</label><div class="sub">Bakplaten bruker bunnlagets tykkelse. Papiret skyves inn gjennom en smal glipe i toppkanten (parallelt med Y-aksen).</div>
+      <div class="grid3">
+        <label>Etikett X-lengde (mm)
+          <input type="number" id="cadLabelX" step="0.1" min="10" max="150">
+        </label>
+        <label>Etikett Y-bredde (mm)
+          <input type="number" id="cadLabelY" step="0.1" min="10" max="150">
+        </label>
+        <label class="check-lbl" style="margin-top:16px;">
+          <input type="checkbox" id="cadAutoSize" checked> Auto fra design
+        </label>
+      </div>
+      <div class="grid3">
+        <label>Borrelåsbredde (mm)
+          <input type="number" id="cadVelcroW" step="0.5" min="1" max="100" value="9">
+        </label>
+        <label>Ekstra klaring (mm)
+          <input type="number" id="cadVelcroClear" step="0.1" min="0" max="10" value="1.5">
+        </label>
+        <label>Totalt antall hemper
+          <input type="number" id="cadLoopCount" step="1" min="0" max="4" value="2">
+        </label>
+      </div>
+      <label>Plassering av hemper
+        <select id="cadLoopPlacement">
+          <option value="ends">Topp og bunn (standard)</option>
+          <option value="sides">Venstre og høyre (langsider)</option>
+          <option value="top">Bare toppen</option>
+          <option value="bottom">Bare bunnen</option>
+        </select>
+      </label>
+      <div class="sub">Velg 1 hempe for ett feste, eller 0 for ingen. Hempen ved innføringssporet ligger under papiret.</div>
+      <details>
+        <summary>Avanserte konstruksjonsmål (lag, vegg, klaring, hempe)</summary>
+        <div>
+          <div class="grid3">
+            <label>Bunnlag / bakplate (mm)
+              <input type="number" id="cadBottomH" step="0.1" min="0.4" max="5" value="0.8">
+            </label>
+            <label>Papirspor høyde (mm)
+              <input type="number" id="cadSlotH" step="0.1" min="0.2" max="2" value="0.4">
+            </label>
+            <label>Toppleppe høyde (mm)
+              <input type="number" id="cadTopH" step="0.1" min="0.2" max="3" value="0.6">
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Rammebredde (mm)
+              <input type="number" id="cadFrameW" step="0.1" min="1.2" max="10" value="2.5">
+            </label>
+            <label>Toppleppe bredde (mm)
+              <input type="number" id="cadLipW" step="0.1" min="0.8" max="6" value="1.8">
+            </label>
+            <label>Sideklaring papir totalt (mm)
+              <input type="number" id="cadPaperClear" step="0.1" min="0" max="3" value="0.6">
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Hempe veggtykkelse (mm)
+              <input type="number" id="cadLoopWall" step="0.1" min="1.2" max="6" value="2.0">
+            </label>
+            <label>Hempe dybde (mm)
+              <input type="number" id="cadLoopDepth" step="0.1" min="2" max="15" value="4.0">
+            </label>
+            <label>Filament tetthet (g/cm³)
+              <input type="number" id="cadDensity" step="0.01" min="0.8" max="2.5" value="1.24">
+            </label>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Byggeplate og produksjonsmodus</h2>
+      <div class="grid3">
+        <label>Modus
+          <select id="plateMode">
+            <option value="single">Enkeltmodell</option>
+            <option value="multi_same">Flere identiske</option>
+            <option value="mixed">Blandet byggeplate (Bibliotek)</option>
+          </select>
+        </label>
+        <label>Antall (identiske)
+          <input type="number" id="plateQty" min="1" max="200" step="1" value="4">
+        </label>
+        <label>Avstand mellom modeller (mm)
+          <input type="number" id="plateGap" min="0" max="30" step="0.5" value="5">
+        </label>
+      </div>
+      <div class="grid3">
+        <label>Kantmargin (mm)
+          <input type="number" id="plateMargin" min="0" max="30" step="1" value="5">
+        </label>
+        <label>Brim-tillegg (mm)
+          <input type="number" id="plateBrim" min="0" max="15" step="0.5" value="0">
+        </label>
+        <label>Velg plate
+          <select id="plateSelect"></select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn sec sm" id="btnFillPlate">Fyll byggeplaten maks</button>
+      </div>
+      <div id="plateStats" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>Eksport og deling</h2><div class="sub">3MF til Bambu Studio. Chrome kan blokkere direkte deling av 3D-filer.</div>
+      <div class="grid2">
+        <button class="btn" id="btnDownload3mf">Lagre 3MF til Bambu Studio</button>
+        <button class="btn sec" id="btnShare3mf">Del 3MF</button>
+        </div><details><summary>Flere plater og STL</summary><div class="grid2"><button class="btn grn" id="btnShareZip">Del alle plater (.zip)</button>
+        <button class="btn sec" id="btnDownloadZip">Last ned alle plater (.zip)</button>
+      </div>
+      <div class="row">
+        <button class="btn sec sm" id="btnDownloadStl">Last ned .stl (enkeltmodell)</button>
+      </div></details>
+      <div id="exportStatus" class="status" style="display:none;"></div>
+      <details><summary>Finn og del nedlastede filer</summary><div>Åpne Chrome → ⋮ → Downloads / Nedlastinger, eller Files → Downloads. Hold inne filen og velg Del → Signal/Gmail. En 3MF skal ikke pakkes ut. En ZIP med flere 3MF-filer kan pakkes ut på PC.</div></details><details><summary>Tidligere eksporter</summary><div id="exportHistory"></div></details>
+    </div>
+  </section>
+
+  <!-- SKRIVER -->
+  <section id="panel-printer" class="panel">
+    <div class="card">
+      <h2>Bluetooth – etikettskriver</h2>
+      <div id="btStatus" class="status">Frakoblet</div>
+      <div class="row">
+        <button class="btn" id="btnBtConnect">Koble til skriver</button>
+        <button class="btn sec" id="btnBtDisconnect">Koble fra</button>
+        <button class="btn red" id="btnBtStop">Stopp utskrift</button>
+      </div>
+      <p class="sub">Slå på etikettskriveren, og lukk andre apper som bruker den. Velg skriveren i listen. Navnet kan være annerledes enn modellnavnet, f.eks. X6h-FEDF.</p>
+      <button type="button" class="bt-fallback" id="btnBtConnectAll">Finner du ikke skriveren? Vis alle enheter</button>
+      <p class="sub">Ikke alle Bluetooth-enheter i listen er kompatible. Velg bare etikettskriveren. Ved tvil kan du slå den av og på og søke igjen.</p>
+      <div class="progress-wrap" id="progWrap"><div class="progress-bar" id="progBar"></div></div>
+      <div class="grid3">
+        <label>Antall eksemplarer
+          <input type="number" id="printCopies" min="1" max="20" step="1" value="1">
+        </label>
+        <label>Utskriftsstyrke<select id="printDarkness"><option value="12000">Lys</option><option value="35000">Normal</option><option value="48000">Mørk</option><option value="custom">Egendefinert</option></select></label><label>Utskriftsenergi (0–65535)
+          <input type="number" id="btEnergy" min="1000" max="65535" step="500" value="35000">
+        </label>
+        <label>BLE-pakkestørrelse (andre profiler)
+          <input type="number" id="btChunkSize" min="20" max="180" step="10" value="20">
+        </label>
+      </div>
+      <details>
+        <summary>Avanserte skriverinnstillinger & mating</summary>
+        <div>
+          <div class="grid3">
+            <label>Skrivehodebredde (X6h: 384 px)
+              <input type="number" id="btWidthPx" min="192" max="576" step="8" value="384">
+            </label>
+            <label>Forsinkelse per pakke (ms)
+              <input type="number" id="btDelay" min="4" max="120" step="1" value="18">
+            </label>
+            <label>Bitrekkefølge (X6h: LSB)
+              <select id="btLsbFirst">
+                <option value="1">LSB først (Cat Printer)</option>
+                <option value="0">MSB først</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Terskel svart/hvitt (0–255)
+              <input type="number" id="btThreshold" min="50" max="230" step="5" value="140">
+            </label>
+            <label>Mating før (linjer)
+              <input type="number" id="feedBefore" min="0" max="200" step="5" value="10">
+            </label>
+            <label>Mating mellom (linjer)
+              <input type="number" id="feedBetween" min="0" max="200" step="5" value="40">
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Mating etter (linjer)
+              <input type="number" id="feedAfter" min="0" max="200" step="5" value="60">
+            </label>
+          </div>
+        </div>
+      </details>
+      <div class="row">
+        <button class="btn" id="btnPrintFromTab">Skriv ut gjeldende etikett</button>
+        <button class="btn sec" id="btnTestPattern">Testutskrift</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Fysisk utskriftskalibrering</h2>
+      <div class="sub">Skriv ut testrammen (nominelt 20 × 30 mm) og mål den for at etikettene skal passe eksakt i 3D-holderen.</div>
+      <div class="row">
+        <button class="btn sec" id="btnPrintCal">Skriv ut kalibreringsetikett (20 × 30 mm)</button>
+      </div>
+      <div class="grid2">
+        <label>Målt bredde X, ytterkant til ytterkant (mm, nominelt 20.0)
+          <input type="number" id="calMeasuredX" step="0.1" min="10" max="40" value="20.0">
+        </label>
+        <label>Målt lengde Y, ytterkant til ytterkant (mm, nominelt 30.0)
+          <input type="number" id="calMeasuredY" step="0.1" min="15" max="60" value="30.0">
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn grn" id="btnApplyCal">Lagre kalibrering</button>
+        <button class="btn sec" id="btnResetCal">Nullstill (1.00 / 1.00)</button>
+      </div>
+      <div id="calInfo" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>BLE-diagnostikklogg</h2>
+      <div id="btLog" class="status mono" style="max-height:180px;overflow-y:auto;">Klar.</div>
+      <button class="btn sec sm" id="btnClearLog">Tøm logg</button>
+    </div>
+  </section>
+
+  <!-- BIBLIOTEK -->
+  <section id="panel-library" class="panel">
+    <div class="card">
+      <h2>Lagre gjeldende design (+ holder) som mal</h2>
+      <div class="grid2">
+        <label>Malnavn
+          <input type="text" id="tplName" placeholder="f.eks. Chromecast 5V">
+        </label>
+        <label>Kategori
+          <input type="text" id="tplCat" placeholder="f.eks. Strøm, Nettverk, Lyd">
+        </label>
+      </div>
+      <label>Notater (valgfritt)<input id="tplNotes" maxlength="2000" placeholder="F.eks. oppbevaringssted"></label><button class="btn grn" id="btnSaveTpl">Lagre ny mal</button>
+    </div>
+
+    <div class="card">
+      <h2>Lagrede maler</h2>
+      <div class="grid2">
+        <input type="text" id="tplSearch" placeholder="Søk navn, modell, tekst, kategori…">
+        <select id="tplSort">
+          <option value="name">Sorter: Navn</option>
+          <option value="cat">Sorter: Kategori</option>
+          <option value="newest">Sorter: Nyeste</option>
+        </select>
+      </div>
+      <div id="libraryStatus" class="status" style="display:none"></div><div id="tplList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Produksjonsliste (etiketter + 3D-holdere)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Mal</th><th>Etik.</th><th>Hold.</th><th>Print</th><th>3MF</th></tr>
+          </thead>
+          <tbody id="prodTableBody"></tbody>
+        </table>
+      </div>
+      <div id="prodTotals" class="status"></div>
+      <div class="row">
+        <button class="btn" id="btnProdPrint">Skriv ut valgte etiketter</button>
+        <button class="btn grn" id="btnProd3mf">Åpne blandet byggeplate</button>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="panel-ai" class="panel">
+    <div class="card"><h2>AI-import</h2><p class="sub">Identifiser kabelen i ChatGPT eller Gemini. Be om «Lag etikett», og kopier tekstblokken tilbake hit.</p>
+      <button class="btn" id="btnCopyPrompt">Kopier kabelprompt</button>
+      <div class="sub" id="aiIconCount"></div><button class="btn sec" id="aiDownloadLibrary">Last ned ikonbibliotek (ZIP)</button>
+      <div class="row"><button class="btn sec" id="btnCopyIconList">Kopier kun oppdatert ikonliste</button><button class="btn sec" id="btnIconSheet">Last ned mine ikoner som bilde</button></div>
+      <p class="sub">AI ser bare listen eller bildet du deler i samtalen. Send oppdatert liste etter at du har lagt til ikoner.</p>
+      <div class="row"><a class="btnlink" target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">Åpne ChatGPT</a><a class="btnlink" target="_blank" rel="noopener noreferrer" href="https://gemini.google.com/">Åpne Gemini</a><button class="btn sec sm" id="btnShowPrompt">Vis prompt</button></div>
+      <details id="promptDetails"><summary>Vis eller rediger prompt</summary><div>
+        <label>Egen instruksjon<textarea id="aiPromptEdit" rows="6"></textarea></label>
+        <div class="row"><button class="btn sec" id="btnSavePrompt">Lagre prompt</button><button class="btn sec" id="btnResetPrompt">Gjenopprett standard</button></div>
+        <label>Komplett prompt med gjeldende ikonliste<textarea readonly id="aiPromptFull" rows="8"></textarea></label>
+      </div></details>
+    </div>
+    <div class="card"><h2>Importer etikett</h2><textarea id="aiInput" placeholder="[KABELKORT]&#10;IKON: cable&#10;OVERSKRIFT: HDMI&#10;[/KABELKORT]" rows="7" aria-label="Etiketttekst"></textarea>
+      <div class="row"><button class="btn sec" id="btnPasteAI">Lim inn</button><button class="btn" id="btnImportAI">Importer og forhåndsvis</button></div>
+      <div id="aiStatus" class="status" style="display:none"></div>
+      <div class="preview-box"><canvas id="aiCanvas" class="lbl-prev"></canvas></div>
+      <div class="row"><button class="btn" id="btnAIEdit">Rediger manuelt</button><button class="btn sec" id="btnRestoreAI">Gjenopprett AI-forslag</button></div>
+      <div class="row"><button class="btn grn" id="btnAIPrint">Skriv ut</button><button class="btn sec" id="btnAI3D">Åpne i 3D</button><button class="btn sec" id="btnAISave">Lagre mal</button></div>
+    </div>
+  </section>
+  <section id="panel-icons" class="panel">
+    <div class="card"><h2>Ikonbibliotek</h2>
+      <details><summary>🔒 Standardikoner</summary><div><input type="search" id="standardSearch" placeholder="Søk standardikoner"><div id="standardIconList" class="icon-grid"></div></div></details>
+      <details open><summary>Mine ikoner</summary><div><label>Mappe<select id="customFolderFilter"><option value="">Alle mapper</option></select></label><input id="newIconFolder" placeholder="Navn på ny mappe" maxlength="80"><div class="row"><button class="btn sec sm" id="btnAddIconFolder">+ Ny mappe</button><button class="btn sec sm" id="btnDeleteIconFolder">Slett tom mappe</button></div><div id="customIconList"></div></div></details>
+    </div>
+    <div class="card"><h2>Ikonpakker og AI-vedlikehold</h2>
+      <p class="sub">Aktiver pakker for kabelprompten. Du kan bruke samme ikon i flere pakker. Andre etikettoppsett er ikke laget ennå.</p>
+      <div id="catalogPacks"></div>
+      <label>Ny pakke<input id="catalogNewName" maxlength="80"></label><button class="btn sec" id="catalogCreate">Opprett pakke</button>
+      <details><summary>Administrer pakke og ikoner</summary>
+      <label>Pakke<select id="catalogPackSelect"></select></label><p id="catalogPackInfo" class="sub"></p><div class="row"><button class="btn sec sm" id="catalogRenamePack">Endre pakkenavn</button><button class="btn red sm" id="catalogDeletePack">Slett egen pakke (behold ikoner)</button></div>
+      <label>Søk<input id="catalogSearch" type="search"></label><p class="sub" id="catalogCount"></p>
+      <div class="catalog-scroll" id="catalogIcons"></div></details>
+      <details id="catalogManual"><summary>Rediger ikoninformasjon</summary><div id="catalogManualImage"></div><p class="sub" id="catalogManualName"></p>
+      <label>Navn<input id="catalogLabel" maxlength="80"></label><label>Kategori<input id="catalogCategory" maxlength="80"></label>
+      <label>Beskrivelse<textarea id="catalogDescription" maxlength="500"></textarea></label><label>Søkeord<input id="catalogAliases"></label>
+      <label>Status<select id="catalogDecision"><option value="new">Ikke gjennomgått</option><option value="pending">Avventer vurdering</option><option value="approved">Godkjent</option><option value="locked">Låst</option></select></label>
+      <button class="btn" id="catalogSaveManual">Lagre ikoninformasjon</button><button class="btn sec" id="catalogUndo">Gjenopprett forrige informasjon</button><pre id="catalogHistory" class="sub"></pre></details>
+      <h3>Last ned bibliotek</h3>
+      <label>Eksport<select id="catalogExportScope"><option value="all">Hele biblioteket</option><option value="selected">Aktive pakker</option><option value="current">Valgt pakke (eller hele biblioteket)</option></select></label>
+      <label>AI-gjennomgang<select id="catalogReviewScope"><option value="new">Nye og avventende ikoner</option><option value="pending">Avventer</option><option value="selected">Manuelt avkryssede</option><option value="all">Alle (ikke låste)</option></select></label>
+      <div class="row"><button class="btn" id="catalogDownload">Last ned bibliotek (ZIP)</button><button class="btn sec" id="catalogShare">Del klargjort bibliotek</button></div>
+      <label>Importer bibliotek eller pakke (ZIP / JSON)<input id="catalogImportLibrary" type="file" accept=".zip,.json,application/zip,application/json"></label><details><summary>Oppryddingsprompt</summary><textarea id="catalogReviewPrompt" rows="8"></textarea><div class="row"><button class="btn sec" id="catalogCopyPrompt">Kopier prompt</button><button class="btn sec" id="catalogSavePrompt">Lagre prompt</button><button class="btn sec" id="catalogResetPrompt">Standardprompt</button></div></details>
+      <details><summary>Planteassistent – informasjon og stell</summary><p class="sub">Ingen ferdig planteetikett eller planteholder ennå.</p><textarea readonly id="catalogPlantPrompt" rows="8"></textarea><button class="btn sec" id="catalogCopyPlant">Kopier planteprompt</button></details>
+      <h3>Importer AI-endringsforslag</h3><label>Velg JSON<input type="file" id="catalogReviewFile" accept=".json,application/json"></label>
+      <details><summary>Eller lim inn JSON</summary><textarea id="catalogReviewText" rows="5"></textarea><button class="btn sec" id="catalogImportText">Vis forslag</button></details>
+      <p class="sub" id="catalogReviewCount"></p><div id="catalogReviewList"></div><button class="btn grn" id="catalogApply" disabled>Lagre godkjente valg</button>
+      <div class="status" id="catalogStatus" style="display:none"></div>
+    </div>
+    <div class="card"><h2 id="iconImportHeading">Legg til eget ikon</h2><button class="btn sec" id="btnCancelReplace" hidden>Avbryt bytte av ikon</button>
+      <label>Velg fil fra mobilen<input type="file" id="iconFile"></label>
+      <div class="row"><button class="btn sec" id="btnIconGallery">Bildegalleri</button><button class="btn sec" id="btnIconCamera">Ta bilde</button><button class="btn sec" id="btnIconPaste">Lim inn bilde</button></div>
+      <input type="file" id="iconGallery" accept="image/*" hidden><input type="file" id="iconCamera" accept="image/*" capture="environment" hidden>
+      <div class="preview-box icon-comparison">
+        <div><strong>Original (utsnitt)</strong><canvas id="iconOriginalPreview" width="256" height="256"></canvas></div>
+        <div><strong>Lagret ikon · 256 px</strong><canvas id="iconImportPreview" width="256" height="256"></canvas></div>
+        <div><strong>Utskriftsraster</strong><canvas id="iconPrintPreview" width="56" height="56"></canvas><span id="iconPrintSize" class="sub">Valgt ikonstørrelse</span></div>
+      </div><span id="iconFileName" class="sub">Ingen fil valgt</span>
+      <label>Kontrast<input type="range" min="40" max="240" value="160" id="iconContrast"></label><label class="check-lbl"><input type="checkbox" id="iconInvert"> Inverter svart/hvitt</label><label class="check-lbl"><input type="checkbox" id="iconCrop" checked> Beskjær tomme kanter</label>
+      <label>Legg til i pakke<select id="customIconPack"></select></label><label>Ikonnavn<input id="customIconName" maxlength="80" placeholder="F.eks. IEC C7 vinklet"></label>
+      <label>Mappe / kategori<input id="customIconCategory" maxlength="80" value="Egne" list="iconFolders"><datalist id="iconFolders"></datalist></label><label>Søkeord (valgfritt, kommaseparert)<input id="customIconAliases" maxlength="500"></label>
+      <button class="btn" id="btnCustomIcon" disabled>Lagre ikon</button><div class="status" id="iconStatus" style="display:none"></div>
+    </div>
+    <div class="card"><h2>Ikonpakker</h2><button class="btn sec" id="btnExportIcons">Eksporter egne ikoner (JSON)</button><label>Importer ikonpakke<input type="file" id="iconPackFile" accept=".json,application/json"></label><p class="sub">Full JSON-backup i Innstillinger inneholder også egne ikoner.</p></div>
+  </section>
+
+  <!-- INNSTILLINGER -->
+  <section id="panel-settings" class="panel">
+    <div class="card">
+      <h2>Skylagring – Google Drive</h2>
+      <p class="sub">Valgfritt. Bruk din egen Google-konto til å lagre maler, egne ikoner og innstillinger. Lokal lagring fungerer også uten konto.</p>
+      <div id="cloudAccount" class="status"></div>
+      <div class="row">
+        <button class="btn" id="btnCloudConnect">Koble til Google Drive</button>
+        <button class="btn sec" id="btnCloudDisconnect">Koble fra</button>
+      </div>
+      <button class="btn sec" id="btnCloudSync">Synkroniser nå</button>
+      <div id="cloudStatus" class="status" role="status" aria-live="polite">Ikke tilkoblet.</div>
+      <p class="sub">Mens tilkoblet: sjekk hvert minutt. Ved ulike endringer får du velge hvilken versjon du vil bruke. Tidligere versjoner blir beholdt.</p>
+      <details>
+        <summary>Skyversjoner og konfliktvalg</summary>
+        <div>
+          <label>Velg skyversjon<select id="cloudVersions"></select></label>
+          <button class="btn sec" id="btnCloudUseRemote">Bruk valgt skyversjon</button>
+          <button class="btn sec" id="btnCloudKeepLocal">Behold lokal versjon i skyen</button>
+          <button class="btn sec" id="btnCloudDownload">Last ned valgt skybackup</button>
+        </div>
+      </details>
+      <details>
+        <summary>Google-oppsett for prosjekteier</summary>
+        <div>
+          <label>Offentlig OAuth-klient-ID<input id="cloudClientId" type="text" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com"></label>
+          <p class="sub">Ikke legg inn klienthemmelighet. Prosjekteieren registrerer en Web application i Google Cloud én gang. <a href="docs/GOOGLE-DRIVE.md" target="_blank" rel="noopener">Oppsett og test</a>. Bruk separat nettleserprofil ved flere kontoer på samme enhet.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Byggeplateprofil</h2>
+      <div class="grid3">
+        <label>Platebredde X (mm)
+          <input type="number" id="setBedX" min="100" max="500" step="1" value="256">
+        </label>
+        <label>Platedybde Y (mm)
+          <input type="number" id="setBedY" min="100" max="500" step="1" value="256">
+        </label>
+        <label>Dyse (mm)
+          <input type="number" id="setNozzle" min="0.2" max="1.0" step="0.1" value="0.4">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sikkerhetskopi og gjenoppretting</h2>
+      <div class="grid2">
+        <button class="btn" id="btnExportJson">Eksporter full JSON-backup</button>
+        <button class="btn sec" id="btnImportJson">Importer full JSON-backup</button>
+      </div>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+      <button class="btn sec" id="btnRecoveryList">Vis lokale gjenopprettingskopier</button><div id="localRecoveryList" class="row"></div><button class="btn red" id="btnFactoryReset">Tilbakestill til standardverdier</button>
+      <div id="settingsStatus" class="status" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Versjon og status</h2>
+      <div class="sub">
+        <b>MjukiTag v3.3.2</b> av Mjuki&amp;Co<br>Make room for what matters.<br><br>Lokal bruk uten konto. Valgfri Google Drive-synkronisering.<br><br>
+        <b>Modulær versjon.</b> AI-tekstimport, egne ikoner, beskyttede marger, søkbart bibliotek og eksisterende BLE-/3D-motor. Fysisk utskrift og passform må verifiseres på eget utstyr.</div>
+    </div>
+  </section>
+</main>
+
+
+<noscript>JavaScript må være aktivert for MjukiTag.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
